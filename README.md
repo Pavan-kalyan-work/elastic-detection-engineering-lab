@@ -49,6 +49,24 @@ The project focuses on structured telemetry validation, behavior-based detection
 - Custom detection rules deployed and validated
 
 ---
+### Enterprise Infrastructure Environment
+
+The lab was expanded to include an enterprise-style Windows Active Directory environment integrated with the SOC monitoring infrastructure.
+
+Additional components:
+
+- Windows Server 2025 — Domain Controller (`LAB-DC01`)
+- Active Directory Domain Services — `corp.lab`
+- Windows 10 — Domain-joined endpoint (`DESKTOP-CLIENT01`)
+- DNS — Active Directory name resolution and service discovery
+- Group Policy — Centralized endpoint configuration and security hardening
+- SMB — Departmental file shares and access control
+- Security Groups — Role-based departmental access management
+- VMware virtual networking — NAT and Host-only network configurations
+
+The infrastructure provides a foundation for practicing enterprise IAM, endpoint administration, security policy enforcement, and centralized monitoring.
+
+---
 
 ## Key Engineering Achievements
 
@@ -59,6 +77,31 @@ The project focuses on structured telemetry validation, behavior-based detection
 - Resolved dataset misalignment (process vs library events)
 - Conducted controlled detection simulation testing
 - Troubleshot Ubuntu Netplan & NetworkManager conflict affecting telemetry ingestion
+
+---
+
+## Enterprise Infrastructure & IAM Achievements
+
+Expanded the SOC lab with a Windows Server-based Active Directory environment.
+
+Key implementation and validation activities:
+
+- Installed and configured Windows Server 2025 as an Active Directory Domain Controller.
+- Created and configured the `corp.lab` Active Directory domain.
+- Organized domain objects using Organizational Units (OUs).
+- Created domain users and departmental security groups.
+- Joined a Windows 10 endpoint to the Active Directory domain.
+- Configured and validated Group Policy Objects (GPOs).
+- Implemented logon notice and removable USB storage write restrictions.
+- Configured Windows security and advanced audit policies.
+- Implemented account lockout policies and verified Event ID 4740.
+- Created departmental SMB shares with appropriate share and NTFS permissions.
+- Validated authorized and unauthorized departmental access.
+- Configured and tested Active Directory DNS name resolution.
+- Validated Domain Controller discovery using `nltest`.
+- Documented NAT and Host-only network configurations.
+
+These activities established the enterprise infrastructure foundation for future network security, IAM, and SOC detection engineering exercises.
 
 ---
 
@@ -84,7 +127,21 @@ Detailed documentation is available in the `documentation/` folder:
 6. Alert Validation & Debugging  
 7. Dataset Analysis  
 8. Simulation & Testing  
-9. Infrastructure Troubleshooting  
+9. Infrastructure Troubleshooting
+---
+### Enterprise Infrastructure Documentation
+
+The following documents cover the Windows Server, Active Directory, endpoint, network, and DNS implementation.
+
+1. [Windows Server 2025 Setup](documentation/infrastructure/01-windows-server-2025-setup.md)
+2. [Active Directory Domain Services](documentation/infrastructure/02-active-directory-domain-services.md)
+3. [Active Directory OUs, Users and Groups](documentation/infrastructure/03-active-directory-ou-users-groups.md)
+4. [Windows 10 Domain Join](documentation/infrastructure/04-windows-10-domain-join.md)
+5. [Group Policy Configuration](documentation/infrastructure/05-group-policy-configuration.md)
+6. [SMB Shares and Access Control](documentation/infrastructure/06-smb-shares-and-access-control.md)
+7. [Windows Security Event Logging](documentation/infrastructure/07-windows-security-event-logging.md)
+8. [Lab Network Architecture](documentation/infrastructure/08-lab-network-architecture.md)
+9. [DNS Configuration and Name Resolution](documentation/infrastructure/09-dns-configuration-and-name-resolution.md)
 
 ---
 
