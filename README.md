@@ -129,9 +129,9 @@ Detailed documentation is available in the `documentation/` folder:
 8. Simulation & Testing  
 9. Infrastructure Troubleshooting
 ---
-### Enterprise Infrastructure Documentation
+## Enterprise Infrastructure Documentation
 
-The following documents cover the Windows Server, Active Directory, endpoint, network, and DNS implementation.
+The following documents cover the Windows Server, Active Directory, endpoint, network, DNS, and time synchronization implementation.
 
 1. [Windows Server 2025 Setup](documentation/infrastructure/01-windows-server-2025-setup.md)
 2. [Active Directory Domain Services](documentation/infrastructure/02-active-directory-domain-services.md)
@@ -142,7 +142,7 @@ The following documents cover the Windows Server, Active Directory, endpoint, ne
 7. [Windows Security Event Logging](documentation/infrastructure/07-windows-security-event-logging.md)
 8. [Lab Network Architecture](documentation/infrastructure/08-lab-network-architecture.md)
 9. [DNS Configuration and Name Resolution](documentation/infrastructure/09-dns-configuration-and-name-resolution.md)
-
+10. [Time Synchronization and NTP Configuration](documentation/infrastructure/10-time-synchronization-and-ntp.md)
 ---
 
 ---
