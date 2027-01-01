@@ -143,6 +143,7 @@ The following documents cover the Windows Server, Active Directory, endpoint, ne
 8. [Lab Network Architecture](documentation/infrastructure/08-lab-network-architecture.md)
 9. [DNS Configuration and Name Resolution](documentation/infrastructure/09-dns-configuration-and-name-resolution.md)
 10. [Time Synchronization and NTP Configuration](documentation/infrastructure/10-time-synchronization-and-ntp.md)
+11. [FortiGate Firewall and AD Connectivity Validation](documentation/infrastructure/11-fortigate-firewall-and-ad-connectivity-validation.md)
 ---
 
 ---
