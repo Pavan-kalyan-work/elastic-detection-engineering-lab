@@ -156,6 +156,27 @@ Validation results:
 
 The end-to-end path validated was `DESKTOP-CLIENT01 → LAB-DC01 DNS → FortiGate → 1.1.1.1`. This confirms the tested DNS resolution path. It does not establish that the DC has unrestricted internet access or that other outbound services are permitted.
 
+### FortiGate traffic-log evidence
+
+FortiGate traffic logs were inspected using `execute log filter category 0` followed by `execute log display`. The returned records included accepted UDP/53 sessions matching policy ID 4:
+
+| Log field | Observed value |
+|---|---|
+| Source | `192.168.109.10` on `port3` |
+| Destination | `1.1.1.1:53` |
+| Destination interface | `port1` |
+| Protocol | UDP (`proto=17`) |
+| Action | `accept` |
+| Policy | ID `4`, `AD_to_WAN_DNS` |
+| NAT | `snat` |
+| Translated source | `192.168.92.143` |
+| Traffic counters | Records showed sent and received bytes and packets |
+
+Additional accepted UDP/53 records showed client `192.168.110.100` querying LAB-DC01 `192.168.109.10` under policy ID 3, `LAN_to_AD_SERVICES`. Together, these records corroborate both legs of the observed DNS forwarding path.
+
+The same ten-record output also contained TCP/9200 connection-failure and timeout records from the client `192.168.110.100` to `192.168.92.131` under policy ID 2. This is a separate traffic observation; its purpose and cause were not established in this DNS validation, so no conclusion is drawn from it.
+
+
 ## 8. Interpretation and Scope
 
 The combined results demonstrate successful client-originated access to key AD dependencies: DNS resolution, Kerberos ticket acquisition, SMB TCP reachability, LDAP TCP reachability, RPC endpoint-mapper TCP reachability, Group Policy refresh, and direct SYSVOL/NETLOGON share access.
