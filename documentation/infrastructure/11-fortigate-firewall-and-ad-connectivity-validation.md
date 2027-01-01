@@ -14,7 +14,7 @@ Validate the FortiGate Layer 3 and firewall path between the Windows 10 client n
 | Windows 10 client | VMnet2 | `192.168.110.100/24` |
 | Domain controller | VMnet1 | `192.168.109.10/24` |
 
-The client uses FortiGate `192.168.110.1` as its default gateway and LAB-DC01 `192.168.109.10` for DNS. LAB-DC01 has no default gateway in this design.
+The client uses FortiGate `192.168.110.1` as its default gateway and LAB-DC01 `192.168.109.10` for DNS. LAB-DC01 has a persistent default route through FortiGate `192.168.109.2`; its outbound access is constrained by FortiGate policy.
 
 ## 3. FortiGate Interface and Routing Inspection
 
@@ -75,6 +75,24 @@ Policy `LAN_to_WAN_INTERNET` (ID 2) was inspected with:
 
 The broad `ALL` service on the WAN policy is recorded as the current configuration, not as a least-privilege recommendation. Review and tighten it only after identifying the lab's required outbound services and validating the impact.
 
+### AD to WAN DNS policy
+
+A restricted outbound policy was subsequently created and inspected:
+
+- Policy ID: `4`
+- Name: `AD_to_WAN_DNS`
+- Incoming interface: `port3`
+- Outgoing interface: `port1`
+- Source: `LAB_DC01` (`192.168.109.10/32`)
+- Destination: `PUBLIC_DNS_1_1_1_1` (`1.1.1.1/32`)
+- Action: accept
+- Service: `DNS`
+- Schedule: always
+- NAT: enabled
+- Traffic logging: all
+
+The destination address object is associated with `port1`. This policy permits DNS service traffic from the DC to the specified public resolver; it does not provide general internet access.
+
 ## 5. Windows AD Service Group Inspection
 
 The custom service definitions included DNS TCP/UDP 53, NTP TCP/UDP 123, LDAP TCP 389, LDAP_UDP UDP 389, Kerberos TCP/UDP 88 and 464, DCE-RPC TCP/UDP 135, SAMBA TCP 139, and SMB TCP 445. The PING custom service was ICMP echo type 8.
@@ -111,7 +129,34 @@ Tests were run from `DESKTOP-CLIENT01` unless otherwise stated.
 
 An earlier `nslookup` attempt showed a DNS request timeout before returning the expected address. The later PowerShell `Resolve-DnsName` test completed and returned the correct A record. The initial timeout is retained as an intermittent observation; its cause was not determined. The `Server: UnKnown` label in the nslookup output was not treated as a forward-resolution failure.
 
-## 7. Interpretation and Scope
+## 7. Controlled DC Outbound DNS Validation
+
+The DC initially had no IPv4 default route. A persistent default route was added on LAB-DC01:
+
+```powershell
+route -p add 0.0.0.0 mask 0.0.0.0 192.168.109.2 metric 25
+```
+
+A subsequent `route print -4` showed the active default route via `192.168.109.2` and the matching persistent route. The existing route to `192.168.110.0/24` via the same FortiGate interface remained present. Windows displayed an active route metric of 50; the configured route metric was 25 and the effective metric also reflects the interface metric.
+
+Windows DNS on LAB-DC01 was configured with Cloudflare as a forwarder:
+
+```powershell
+Set-DnsServerForwarder -IPAddress 1.1.1.1 -PassThru
+```
+
+The returned configuration showed `IPAddress: 1.1.1.1`, `UseRootHint: True`, and a 3-second timeout.
+
+Validation results:
+
+| Test | Result | Meaning |
+|---|---|---|
+| On LAB-DC01: `Resolve-DnsName www.microsoft.com -Server 1.1.1.1` | Returned CNAME chain and A record `184.28.110.44` | DC successfully queried the specified external resolver through its route and FortiGate policy. |
+| On DESKTOP-CLIENT01: `Resolve-DnsName www.microsoft.com` | Returned CNAME chain and A record `184.28.110.44` | Client's normal DNS resolution path through LAB-DC01 succeeded after forwarder configuration. |
+
+The end-to-end path validated was `DESKTOP-CLIENT01 → LAB-DC01 DNS → FortiGate → 1.1.1.1`. This confirms the tested DNS resolution path. It does not establish that the DC has unrestricted internet access or that other outbound services are permitted.
+
+## 8. Interpretation and Scope
 
 The combined results demonstrate successful client-originated access to key AD dependencies: DNS resolution, Kerberos ticket acquisition, SMB TCP reachability, LDAP TCP reachability, RPC endpoint-mapper TCP reachability, Group Policy refresh, and direct SYSVOL/NETLOGON share access.
 
@@ -122,14 +167,14 @@ These checks do not prove every AD protocol or operation. In particular:
 - RPC endpoint mapper port 135 success does not independently validate dynamic RPC ports.
 - No new DC-initiated session to the client was tested. Stateful replies to client-originated sessions are distinct from a new session initiated from the AD network.
 
-No firewall policy changes were made as part of these validation checks.
+The restricted `AD_to_WAN_DNS` policy and DC default route were added as part of the later outbound DNS validation.
 
-## 8. Evidence and Follow-up
+## 9. Evidence and Follow-up
 
 The command outputs and configuration inspections were collected during the lab session. Screenshot files have not yet been added to this document. Add genuine screenshots to the repository evidence area and link them here when available.
 
 Potential follow-up validation, if required by a later lab task, includes a controlled test of AD operations that use dynamic RPC and a review of the WAN policy's broad service scope. Do not change policy scope without a specific requirement and a before/after validation plan.
 
-## 9. Conclusion
+## 10. Conclusion
 
-The FortiGate interfaces and routes were consistent with the intended two-network design. The configured client-to-AD policy and its referenced address/service objects were inspected. From DESKTOP-CLIENT01, the domain secure channel, DNS A-record lookup, Kerberos TGT acquisition, SMB/LDAP/RPC endpoint-mapper TCP reachability, Group Policy refresh, and SYSVOL/NETLOGON share access all produced successful results. Dynamic RPC coverage and the cause of the initial DNS timeout remain unverified.
+The FortiGate interfaces and routes were consistent with the intended two-network design. Client-to-AD connectivity was validated for the listed tests. A restricted AD-to-WAN DNS policy, a persistent DC default route through FortiGate, and a Windows DNS forwarder to `1.1.1.1` were then configured. External DNS resolution succeeded both directly from LAB-DC01 and through the normal DNS path from DESKTOP-CLIENT01. Dynamic RPC coverage and the cause of the earlier intermittent DNS timeout remain unverified.
