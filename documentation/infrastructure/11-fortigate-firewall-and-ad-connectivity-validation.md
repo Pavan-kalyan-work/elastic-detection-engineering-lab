@@ -177,9 +177,64 @@ Additional accepted UDP/53 records showed client `192.168.110.100` querying LAB-
 The same ten-record output also contained TCP/9200 connection-failure and timeout records from the client `192.168.110.100` to `192.168.92.131` under policy ID 2. This is a separate traffic observation; its purpose and cause were not established in this DNS validation, so no conclusion is drawn from it.
 
 
-## 8. Interpretation and Scope
 
-The combined results demonstrate successful client-originated access to key AD dependencies: DNS resolution, Kerberos ticket acquisition, SMB TCP reachability, LDAP TCP reachability, RPC endpoint-mapper TCP reachability, Group Policy refresh, and direct SYSVOL/NETLOGON share access.
+## 9. Implicit-Deny Logging Validation
+
+FortiGate memory logging was enabled:
+
+```text
+config log memory setting
+    set status enable
+end
+```
+
+The effective logging settings initially showed IPv4 and IPv6 implicit-deny logging disabled. IPv4 implicit-deny logging was then enabled; IPv6 implicit-deny logging was left disabled:
+
+```text
+config log setting
+    set fwpolicy-implicit-log enable
+end
+```
+
+A subsequent `get log setting` confirmed:
+
+```text
+fwpolicy-implicit-log: enable
+fwpolicy6-implicit-log: disable
+```
+
+No firewall allow policy was changed for this test. From DESKTOP-CLIENT01, a TCP connection test was made to the DC on port 65000:
+
+```powershell
+Test-NetConnection -ComputerName 192.168.109.10 -Port 65000 -InformationLevel Detailed
+```
+
+The client output showed `TcpTestSucceeded: False`, while `PingSucceeded: True`. This showed that ICMP reachability remained available but the TCP connection was unsuccessful. The client-side result alone did not identify the cause.
+
+FortiGate was then filtered by destination port 65000 and the traffic log was displayed. Five matching deny records were returned. Their common fields were:
+
+| Log field | Observed value |
+|---|---|
+| Source IP / interface | `192.168.110.100` / `port2` |
+| Destination IP / interface | `192.168.109.10` / `port3` |
+| Destination port | `65000` |
+| Protocol | TCP (`proto=6`) |
+| Action | `deny` |
+| Policy ID | `0` |
+| Policy type | `policy` |
+| Service | `tcp/65000` |
+| NAT disposition | `noop` |
+| Traffic counters | `sentbyte=0`, `rcvdbyte=0`, `sentpkt=0`, `rcvdpkt=0` |
+
+The records had the same client source port (`58854`) and appeared over a short interval. They are recorded as five firewall log records for the controlled connection test; the output does not establish that they were five separate user-initiated tests.
+
+The combination of `action="deny"` and `policyid=0` is direct evidence that the tested TCP/65000 traffic was rejected by the implicit deny policy. This validates IPv4 implicit-deny logging on the FortiGate. It does not establish anything about IPv6 implicit-deny logging, which remains disabled.
+
+## 10. Interpretation and Scope
+
+The combined results demonstrate successful client-originated access to key AD dependencies: DNS resolution, Kerberos ticket acquisition, SMB TCP reachability, LDAP TCP reachability, RPC endpoint-mapper TCP reachability, Group Policy refresh, and direct SYSVOL/NETLOGON share access. The controlled outbound DNS tests also demonstrated the intended DNS forwarding path and its corresponding accepted firewall logs.
+
+The controlled TCP/65000 test demonstrated that traffic not matching the permitted client-to-AD services was rejected by the FortiGate implicit deny policy and that the rejection was recorded in memory traffic logs.
 
 These checks do not prove every AD protocol or operation. In particular:
 
@@ -187,15 +242,16 @@ These checks do not prove every AD protocol or operation. In particular:
 - Secure-channel verification is not a test of every AD service.
 - RPC endpoint mapper port 135 success does not independently validate dynamic RPC ports.
 - No new DC-initiated session to the client was tested. Stateful replies to client-originated sessions are distinct from a new session initiated from the AD network.
+- IPv6 implicit-deny logging remains disabled and was not tested.
 
-The restricted `AD_to_WAN_DNS` policy and DC default route were added as part of the later outbound DNS validation.
+The restricted `AD_to_WAN_DNS` policy and DC default route were added as part of the later outbound DNS validation. IPv4 implicit-deny logging was enabled for the controlled deny test.
 
-## 9. Evidence and Follow-up
+## 11. Evidence and Follow-up
 
 The command outputs and configuration inspections were collected during the lab session. Screenshot files have not yet been added to this document. Add genuine screenshots to the repository evidence area and link them here when available.
 
 Potential follow-up validation, if required by a later lab task, includes a controlled test of AD operations that use dynamic RPC and a review of the WAN policy's broad service scope. Do not change policy scope without a specific requirement and a before/after validation plan.
 
-## 10. Conclusion
+## 12. Conclusion
 
-The FortiGate interfaces and routes were consistent with the intended two-network design. Client-to-AD connectivity was validated for the listed tests. A restricted AD-to-WAN DNS policy, a persistent DC default route through FortiGate, and a Windows DNS forwarder to `1.1.1.1` were then configured. External DNS resolution succeeded both directly from LAB-DC01 and through the normal DNS path from DESKTOP-CLIENT01. Dynamic RPC coverage and the cause of the earlier intermittent DNS timeout remain unverified.
+The FortiGate interfaces and routes were consistent with the intended two-network design. Client-to-AD connectivity was validated for the listed tests. A restricted AD-to-WAN DNS policy, a persistent DC default route through FortiGate, and a Windows DNS forwarder to `1.1.1.1` were configured and validated. External DNS resolution succeeded both directly from LAB-DC01 and through the normal DNS path from DESKTOP-CLIENT01. IPv4 implicit-deny logging was enabled and verified with a controlled TCP/65000 test whose FortiGate traffic logs showed `action="deny"` and `policyid=0`. Dynamic RPC coverage, IPv6 implicit-deny logging, and the cause of the earlier intermittent DNS timeout remain unverified.
